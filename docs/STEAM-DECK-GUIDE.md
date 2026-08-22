@@ -1,6 +1,6 @@
-# Steam Deck guide — fresh Deck + retail FFXI → DriftwoodXI
+# Steam Deck guide — fresh Deck + FFXI client → DriftwoodXI
 
-For people who have a **Steam Deck**, a **retail Final Fantasy XI / PlayOnline account**, and want to play **DriftwoodXI**. No prior Wine/Lutris experience assumed.
+For people who have a **Steam Deck** and want to play **DriftwoodXI**. No prior Wine/Lutris experience assumed. You do **not** need an active FFXI subscription.
 
 Verified stack: **SteamOS Desktop**, **GE-Proton 11-5**, **Ashita 4.3**, **xiloader**, this package.
 
@@ -13,12 +13,12 @@ Steam (Game Mode)
   └─ Non-Steam “DriftwoodXI”
        └─ play-steam.sh  (saved login)
             └─ GE-Proton 11-5 + Ashita + xiloader
-                 └─ retail FFXI client (POL-updated)
+                 └─ FFXI client (POL Check Files / File Repair)
                       └─ xi.driftwoodgaming.com
 ```
 
 This package handles Deck launch, login GUI, 1280×720, Xbox pad map, and Steam art.  
-**You** still need a POL-updated FFXI client and the Driftwood Ashita bundle.
+**You** still need a POL-repaired FFXI client and the Driftwood Ashita bundle.
 
 ---
 
@@ -28,7 +28,8 @@ This package handles Deck launch, login GUI, 1280×720, Xbox pad map, and Steam 
 |------|--------|
 | Steam Deck | Desktop Mode access (hold power → Switch to Desktop, or Steam → Power) |
 | Free disk | **~25–40 GB** free (client ~15–20 GB + Proton + Ashita) |
-| Square Enix / PlayOnline account | Real retail account — used **once** to update/repair the client |
+| PlayOnline account | A **dummy / throwaway POL account is fine** — only used to run Check Files / File Repair. You do not need a paid retail sub. |
+| Client files | Download from the community archive (see Step 2), or use a copy you already have |
 | DriftwoodXI account | Create at [xi.driftwoodgaming.com](https://xi.driftwoodgaming.com) |
 | Time | First-time POL Check Files can take a long while on Deck Wi‑Fi |
 | Keyboard/mouse | Helpful for Desktop setup; trackpads work |
@@ -65,11 +66,11 @@ ls ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-5/files/bin/wine
 
 ---
 
-## Step 2 — Get a POL-updated FFXI client (critical)
+## Step 2 — Get an FFXI client, then POL Check Files (critical)
 
-The stock Square installer is **not enough**. Without PlayOnline **Check Files / File Repair**, the client often exits right after login (wrong `patch.ver` / incomplete ROMs).
+A raw dump or old installer is **not enough**. Without PlayOnline **Check Files / File Repair**, the client often exits right after Driftwood login (wrong `patch.ver` / incomplete ROMs).
 
-You need the game installed under a Wine prefix at:
+You need the game under a Wine prefix at:
 
 `~/ffxi/pfx`
 
@@ -77,31 +78,38 @@ with paths like:
 
 `~/ffxi/pfx/drive_c/Program Files (x86)/PlayOnline/SquareEnix/FINAL FANTASY XI/`
 
-### Option A — Full Linux installer (fastest if you don’t have a prefix yet)
+### 2a — Download the client files
 
-On Desktop, download and run the installer hosted with this project:
+Use the community **Past FFXI Version Repository** (Level Down wiki):
 
-- [https://flightlessbirdlabs.io/](https://flightlessbirdlabs.io/) → **driftwoodxi-installer.zip**
+**[Past FFXI Version Repository](https://ffxileveldown.fandom.com/wiki/Past_FFXI_Version_Repository)**
 
-Follow its README (Wine/Proton, client download, Ashita, registry). When it finishes, you should already have a usable prefix + Ashita. Then jump to **Step 4** (this Deck package) to add Game Mode login/Steam art/pad defaults.
+Download a full Windows client package from that page (follow the wiki’s notes for which build to grab). On the Deck (Desktop Mode), unpack it into your prefix so PlayOnline + FINAL FANTASY XI land under `drive_c/Program Files (x86)/PlayOnline/…` as above.
 
-### Option B — Lutris “FINAL FANTASY XI Online”
+You can also start from Lutris / the [flightlessbirdlabs.io](https://flightlessbirdlabs.io/) Linux installer if you prefer — still finish with Check Files below.
 
-1. Install **Lutris** from Discover.
-2. Install **FINAL FANTASY XI Online** (community script / Windower-style install).
-3. After install, run **PlayOnline** from Lutris Wine tools.
-4. Log in with your **retail** SE account → **Check Files** → **FINAL FANTASY XI** → **File Repair** if prompted → let it finish.
-5. Copy or symlink that prefix to `~/ffxi/pfx`, **or** set `DRIFTWOOD_PREFIX` later to Lutris’s prefix path.
+### 2b — POL Check Files with a dummy account
 
-### Option C — You already have FFXI on another PC
+You do **not** need a paid FFXI subscription for this step.
 
-1. Copy a **fully updated** install into the Deck prefix (`PlayOnline` + `FINAL FANTASY XI` trees).
-2. Or install via Option A/B, then replace/merge with your updated files.
-3. Still run POL Check Files once on the Deck if anything feels off.
+1. Launch **PlayOnline Viewer** (`pol.exe`) with the same Proton/Wine prefix that holds the client.
+2. Log in with a **dummy / throwaway PlayOnline account** (register one on Square Enix / POL if you don’t have any).
+3. After login: **Check Files** → select **FINAL FANTASY XI** → run it.
+4. If it reports errors, choose **File Repair** and let it finish (this can be large and slow on Deck Wi‑Fi).
 
-### Confirm POL update worked
+That updates executables (`FFXiMain.dll`, etc.), file tables, and `patch.ver` so Ashita/xiloader can boot.
 
-You should see recent `FFXiMain.dll` / `patch.ver` under the FFXI folder, and PlayOnline should list FINAL FANTASY XI under Check Files **after** login.
+### Other sources (optional)
+
+| Path | Notes |
+|------|--------|
+| Full Linux installer | [flightlessbirdlabs.io](https://flightlessbirdlabs.io/) → `driftwoodxi-installer.zip` — then still verify Check Files |
+| Lutris “FINAL FANTASY XI Online” | Install, then POL Check Files with dummy account; point `~/ffxi/pfx` at that prefix or copy it |
+| Copy from another PC | Only if that copy was already Check Files–repaired; otherwise repair on the Deck |
+
+### Confirm it worked
+
+PlayOnline lists **FINAL FANTASY XI** under Check Files **after** login, and the FFXI folder has a current `patch.ver` / updated DLLs. Then continue.
 
 ---
 
@@ -232,7 +240,7 @@ export DRIFTWOOD_WIDTH=1024 DRIFTWOOD_HEIGHT=768
 
 | Symptom | Likely fix |
 |---------|------------|
-| Game opens then closes / never reaches title | Client not POL-updated — Check Files / File Repair |
+| Game opens then closes / never reaches title | Client not Check Files–repaired — run POL File Repair (dummy account OK) |
 | Grey screen after login | Use 1280×720 (not 800); restart; check menu res 0037/0038 |
 | Stuck on xiloader text menu | Bad password/typo; clear saved login; relaunch from Desktop |
 | No controls | Gamepad template; `padconfig.sh` Setup E; don’t force Proton |
@@ -245,7 +253,7 @@ export DRIFTWOOD_WIDTH=1024 DRIFTWOOD_HEIGHT=768
 ## Checklist
 
 - [ ] GE-Proton11-5 installed  
-- [ ] `~/ffxi/pfx` has POL-updated FFXI  
+- [ ] `~/ffxi/pfx` has FFXI after POL Check Files / File Repair (dummy POL account OK)  
 - [ ] `~/ffxi/Ashita` has Ashita-cli + xiloader + driftwood-default.txt  
 - [ ] `./install.sh --steam` completed  
 - [ ] Desktop login + **Remember** succeeded once  

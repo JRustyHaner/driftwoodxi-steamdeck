@@ -1,7 +1,7 @@
 # DriftwoodXI for Steam Deck
 
-**New to Steam Deck + retail FFXI?** Start here:  
-**[Steam Deck guide (fresh Deck / retail FFXI)](docs/STEAM-DECK-GUIDE.md)**
+**New to Steam Deck?** Start here:  
+**[Steam Deck guide (fresh Deck + FFXI client)](docs/STEAM-DECK-GUIDE.md)** — includes dummy POL account + [Past FFXI Version Repository](https://ffxileveldown.fandom.com/wiki/Past_FFXI_Version_Repository) download.
 
 Reproducible helpers to run **DriftwoodXI** (FFXI private server + Ashita + xiloader) on **Steam Deck / SteamOS**, with:
 
