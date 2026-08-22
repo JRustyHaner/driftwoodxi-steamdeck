@@ -1,0 +1,14 @@
+# Secrets / local paths
+.config/
+**/password
+**/.env
+*.bak
+*.bak-*
+
+# Large / regenerable art (optional — keep portrait at least for UX)
+# steam/art/*.jpg
+# steam/art/*.png
+
+# OS junk
+.DS_Store
+Thumbs.db
