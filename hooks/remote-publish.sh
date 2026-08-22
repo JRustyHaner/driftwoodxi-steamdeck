@@ -41,6 +41,7 @@ pre{padding:1em;display:block}
   <a class="btn" href="driftwoodxi-steamdeck.zip">Download ZIP</a>
   <a class="btn" href="steamdeck/">Browse source</a>
   <a class="btn" href="steamdeck/README.md">README</a>
+  <a class="btn" href="steamdeck/docs/STEAM-DECK-GUIDE.md">Steam Deck guide</a>
 </p>
 <pre>git clone https://github.com/JRustyHaner/driftwoodxi-steamdeck.git
 cd driftwoodxi-steamdeck

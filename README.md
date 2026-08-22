@@ -1,5 +1,8 @@
 # DriftwoodXI for Steam Deck
 
+**New to Steam Deck + retail FFXI?** Start here:  
+**[Steam Deck guide (fresh Deck / retail FFXI)](docs/STEAM-DECK-GUIDE.md)**
+
 Reproducible helpers to run **DriftwoodXI** (FFXI private server + Ashita + xiloader) on **Steam Deck / SteamOS**, with:
 
 - GE-Proton launch (no nested Proton from Steam)
