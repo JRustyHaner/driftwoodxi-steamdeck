@@ -37,13 +37,15 @@ pre{padding:1em;display:block}
 <h2>Steam Deck package</h2>
 <p>Reproducible Deck helpers: Proton launch, zenity login + Remember, 1280×720, Xbox Setup E, Steam library art + Gamepad template. Does <em>not</em> ship the FFXI client.</p>
 <p>
+  <a class="btn" href="https://github.com/JRustyHaner/driftwoodxi-steamdeck">GitHub</a>
   <a class="btn" href="driftwoodxi-steamdeck.zip">Download ZIP</a>
   <a class="btn" href="steamdeck/">Browse source</a>
   <a class="btn" href="steamdeck/README.md">README</a>
 </p>
-<pre>git clone https://flightlessbirdlabs.io/driftwoodxi-steamdeck.git
+<pre>git clone https://github.com/JRustyHaner/driftwoodxi-steamdeck.git
 cd driftwoodxi-steamdeck
 ./install.sh --steam</pre>
+<p class="muted">Mirror: <a href="driftwoodxi-steamdeck.zip">ZIP</a> · <a href="steamdeck/">browse</a> on flightlessbirdlabs.io</p>
 </div>
 
 <div class="box">
