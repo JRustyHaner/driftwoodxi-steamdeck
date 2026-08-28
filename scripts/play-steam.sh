@@ -2,7 +2,14 @@
 # Steam Game Mode entrypoint — uses saved credentials (zenity is unreliable in gamescope).
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_src="${BASH_SOURCE[0]}"
+while [ -L "$_src" ]; do
+  _dir="$(cd "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  [[ "$_src" != /* ]] && _src="$_dir/$_src"
+done
+HERE="$(cd "$(dirname "$_src")" && pwd)"
+unset _src _dir
 export SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ -z "${DISPLAY:-}" ] || [ "${DISPLAY}" = ":1" ]; then

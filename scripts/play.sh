@@ -3,14 +3,25 @@
 # Proton GE + Ashita + xiloader, zenity login with optional remember
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# Prefer installed copy under DRIFTWOOD_ROOT/bin, else package scripts/
-if [ -f "${DRIFTWOOD_ROOT:-}/bin/env.sh" ]; then
+# Resolve symlinks so ~/ffxi/play.sh -> bin/play.sh still finds bin/env.sh
+_src="${BASH_SOURCE[0]}"
+while [ -L "$_src" ]; do
+  _dir="$(cd "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  [[ "$_src" != /* ]] && _src="$_dir/$_src"
+done
+HERE="$(cd "$(dirname "$_src")" && pwd)"
+unset _src _dir
+# Prefer installed copy under DRIFTWOOD_ROOT/bin, else next to this script, else ../bin
+if [ -n "${DRIFTWOOD_ROOT:-}" ] && [ -f "${DRIFTWOOD_ROOT}/bin/env.sh" ]; then
   # shellcheck source=/dev/null
   source "${DRIFTWOOD_ROOT}/bin/env.sh"
 elif [ -f "$HERE/env.sh" ]; then
   # shellcheck source=/dev/null
   source "$HERE/env.sh"
+elif [ -f "$HERE/bin/env.sh" ]; then
+  # shellcheck source=/dev/null
+  source "$HERE/bin/env.sh"
 else
   echo "env.sh not found" >&2
   exit 1
@@ -18,11 +29,13 @@ fi
 
 PREFIX="$DRIFTWOOD_PREFIX"
 R="$DRIFTWOOD_PROTON"
-WINE="$DRIFTWOOD_WINE"
+WINE="${DRIFTWOOD_WINE:-$R/bin/wine}"
 ASHITA="$DRIFTWOOD_ASHITA"
 INI="$DRIFTWOOD_INI"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/driftwoodxi"
 USER_FILE="$CFG_DIR/username"
+PASS_FILE="$CFG_DIR/password"
+# Optional libsecret/KWallet — file store is the reliable default outside KDE
 SECRET_SERVICE="driftwoodxi"
 SECRET_ACCOUNT="login"
 
@@ -57,28 +70,35 @@ load_saved_user() {
 }
 
 load_saved_pass() {
-  secret-tool lookup service "$SECRET_SERVICE" account "$SECRET_ACCOUNT" 2>/dev/null || true
+  # Prefer file store (works in Game Mode / non-KDE). Fall back to libsecret if present.
+  if [ -f "$PASS_FILE" ]; then
+    tr -d '\r\n' < "$PASS_FILE"
+    return 0
+  fi
+  if command -v secret-tool >/dev/null 2>&1; then
+    secret-tool lookup service "$SECRET_SERVICE" account "$SECRET_ACCOUNT" 2>/dev/null || true
+  fi
 }
 
 save_credentials() {
   local user="$1" pass="$2"
   printf '%s\n' "$user" > "$USER_FILE"
   chmod 600 "$USER_FILE"
-  if printf '%s' "$pass" | secret-tool store --label="DriftwoodXI" service "$SECRET_SERVICE" account "$SECRET_ACCOUNT" 2>/dev/null; then
-    return 0
-  fi
-  local pass_file="$CFG_DIR/password"
-  printf '%s\n' "$pass" > "$pass_file"
-  chmod 600 "$pass_file"
-  if command -v zenity >/dev/null; then
-    zenity --warning --title="DriftwoodXI" --width=420 \
-      --text="Saved password under ~/.config/driftwoodxi/ (keyring unavailable).\nUnlock KWallet for better storage." || true
+  # Always persist to a private file so Game Mode / non-KDE launches remember login
+  printf '%s\n' "$pass" > "$PASS_FILE"
+  chmod 600 "$PASS_FILE"
+  # Also stash in keyring when available (optional; ignore failure)
+  if command -v secret-tool >/dev/null 2>&1; then
+    printf '%s' "$pass" | secret-tool store --label="DriftwoodXI" \
+      service "$SECRET_SERVICE" account "$SECRET_ACCOUNT" 2>/dev/null || true
   fi
 }
 
 clear_credentials() {
-  rm -f "$USER_FILE" "$CFG_DIR/password"
-  secret-tool clear service "$SECRET_SERVICE" account "$SECRET_ACCOUNT" 2>/dev/null || true
+  rm -f "$USER_FILE" "$PASS_FILE"
+  if command -v secret-tool >/dev/null 2>&1; then
+    secret-tool clear service "$SECRET_SERVICE" account "$SECRET_ACCOUNT" 2>/dev/null || true
+  fi
 }
 
 prompt_login_gui() {
@@ -109,9 +129,6 @@ prompt_login_gui() {
 if [ -z "${DRIFTWOOD_USER:-}" ] || [ -z "${DRIFTWOOD_PASS:-}" ]; then
   SAVED_USER="$(load_saved_user)"
   SAVED_PASS="$(load_saved_pass)"
-  if [ -z "$SAVED_PASS" ] && [ -f "$CFG_DIR/password" ]; then
-    SAVED_PASS="$(tr -d '\r\n' < "$CFG_DIR/password")"
-  fi
 
   if [ -n "${DRIFTWOOD_USER:-}" ] && [ -z "${DRIFTWOOD_PASS:-}" ] && [ "$DRIFTWOOD_USER" = "$SAVED_USER" ] && [ -n "$SAVED_PASS" ]; then
     DRIFTWOOD_PASS="$SAVED_PASS"
@@ -216,14 +233,53 @@ export WINEDEBUG=-all
 export WINEESYNC=1 WINEFSYNC=1
 export WINEDLLOVERRIDES="winemenubuilder=d;d3d8=b"
 export LD_LIBRARY_PATH="$R/lib:$R/lib/x86_64-linux-gnu:$R/lib/i386-linux-gnu:$R/lib/wine/x86_64-unix:$R/lib/wine/i386-unix"
-export WINEDLLPATH="$R/lib/wine/i386-windows:$R/lib/wine/x86_64-windows"
+# vkd3d PE DLLs required for builtin d3d8/wined3d (Ashita.dll imports d3d8)
+export WINEDLLPATH="$R/lib/wine/i386-windows:$R/lib/wine/x86_64-windows:$R/lib/vkd3d/i386-windows:$R/lib/vkd3d/x86_64-windows"
+for _arch in system32:x86_64-windows syswow64:i386-windows; do
+  _dst="${PREFIX}/drive_c/windows/${_arch%%:*}"
+  _src="$R/lib/vkd3d/${_arch##*:}"
+  mkdir -p "$_dst"
+  for _dll in libvkd3d-1.dll libvkd3d-shader-1.dll libvkd3d-utils-1.dll; do
+    if [ ! -f "$_dst/$_dll" ] && [ -f "$_src/$_dll" ]; then
+      cp "$_src/$_dll" "$_dst/$_dll"
+    fi
+  done
+done
+unset _arch _dst _src _dll
 
-"$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\PlayOnlineUS\\InstallFolder" /v 0001 /t REG_SZ /d "C:\\Program Files (x86)\\PlayOnline\\SquareEnix\\FINAL FANTASY XI\\" /f >/dev/null 2>&1 || true
-"$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\PlayOnlineUS\\InstallFolder" /v 1000 /t REG_SZ /d "C:\\Program Files (x86)\\PlayOnline\\SquareEnix\\PlayOnlineViewer" /f >/dev/null 2>&1 || true
-POL='C:\Program Files (x86)\PlayOnline\SquareEnix\PlayOnlineViewer\viewer\com\polcore.dll'
-FFXI='C:\Program Files (x86)\PlayOnline\SquareEnix\FINAL FANTASY XI\FFXi.dll'
-"$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\Classes\\CLSID\\{3501f5dd-7894-42df-866a-a2b6527d8049}\\InprocServer32" /ve /t REG_SZ /d "$POL" /f >/dev/null 2>&1 || true
+# Wine hosts must resolve this Deck's hostname (xiloader looks it up)
+# and must NOT reach retail POL update hosts (causes FFXI-3331).
+HOSTS="${PREFIX}/drive_c/windows/system32/drivers/etc/hosts"
+mkdir -p "$(dirname "$HOSTS")"
+touch "$HOSTS"
+HN="$(cat /etc/hostname 2>/dev/null || true)"
+for name in $HN BetchDeck BETCHDECK betchdeck \
+  ffxi00.pol.com ffxi01.pol.com ffxi02.pol.com ffxi03.pol.com \
+  pp000.pol.com pp001.pol.com pp002.pol.com \
+  download0.pol.com download1.pol.com download2.pol.com \
+  patch0.pol.com patch1.pol.com \
+  www.playonline.com playonline.com www.pol.com; do
+  [ -n "$name" ] || continue
+  grep -qiE "^[[:space:]]*127\\.0\\.0\\.1[[:space:]].*\\b${name}\\b" "$HOSTS" 2>/dev/null && continue
+  echo "127.0.0.1 $name" >> "$HOSTS"
+done
+
+# Same layout as a normal Windows / repaired POL install (this prefix only — no Steam Z:)
+FFXI_DIR_WIN='C:\Program Files (x86)\PlayOnline\SquareEnix\FINAL FANTASY XI'
+POL_DIR_WIN='C:\Program Files (x86)\PlayOnline\SquareEnix\PlayOnlineViewer'
+POL="${POL_DIR_WIN}\viewer\com\polcore.dll"
+FFXI="${FFXI_DIR_WIN}\FFXi.dll"
+
+"$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\PlayOnlineUS\\InstallFolder" /v 0001 /t REG_SZ /d "${FFXI_DIR_WIN}\\" /f >/dev/null 2>&1 || true
+"$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\PlayOnlineUS\\InstallFolder" /v 1000 /t REG_SZ /d "${POL_DIR_WIN}" /f >/dev/null 2>&1 || true
+"$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\Classes\\CLSID\\{3501F5DD-7894-42DF-866A-A2B6527D8049}\\InprocServer32" /ve /t REG_SZ /d "$POL" /f >/dev/null 2>&1 || true
 "$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\Classes\\CLSID\\{989D790D-6236-11D4-80E9-00105A81E890}\\InprocServer32" /ve /t REG_SZ /d "$FFXI" /f >/dev/null 2>&1 || true
+"$WINE" reg add "HKLM\\SOFTWARE\\Classes\\CLSID\\{3501F5DD-7894-42DF-866A-A2B6527D8049}\\InprocServer32" /ve /t REG_SZ /d "$POL" /f >/dev/null 2>&1 || true
+"$WINE" reg add "HKLM\\SOFTWARE\\Classes\\CLSID\\{989D790D-6236-11D4-80E9-00105A81E890}\\InprocServer32" /ve /t REG_SZ /d "$FFXI" /f >/dev/null 2>&1 || true
+"$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\Classes\\FFXi.FFXiEntry\\CLSID" /ve /t REG_SZ /d "{989D790D-6236-11D4-80E9-00105A81E890}" /f >/dev/null 2>&1 || true
+"$WINE" reg add "HKLM\\SOFTWARE\\WOW6432Node\\Classes\\FFXi.FFXiEntry.1\\CLSID" /ve /t REG_SZ /d "{989D790D-6236-11D4-80E9-00105A81E890}" /f >/dev/null 2>&1 || true
+"$WINE" reg add "HKLM\\SOFTWARE\\Classes\\FFXi.FFXiEntry\\CLSID" /ve /t REG_SZ /d "{989D790D-6236-11D4-80E9-00105A81E890}" /f >/dev/null 2>&1 || true
+"$WINE" reg add "HKLM\\SOFTWARE\\Classes\\FFXi.FFXiEntry.1\\CLSID" /ve /t REG_SZ /d "{989D790D-6236-11D4-80E9-00105A81E890}" /f >/dev/null 2>&1 || true
 K="HKLM\\SOFTWARE\\WOW6432Node\\PlayOnlineUS\\SquareEnix\\FinalFantasyXI"
 "$WINE" reg add "$K" /v 0001 /t REG_DWORD /d "$DRIFTWOOD_WIDTH" /f >/dev/null 2>&1 || true
 "$WINE" reg add "$K" /v 0002 /t REG_DWORD /d "$DRIFTWOOD_HEIGHT" /f >/dev/null 2>&1 || true

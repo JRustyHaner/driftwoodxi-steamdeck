@@ -2,13 +2,23 @@
 # Launch FFXiPadConfig.exe (Desktop Mode). Quit the game first.
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ -f "${DRIFTWOOD_ROOT:-}/bin/env.sh" ]; then
+_src="${BASH_SOURCE[0]}"
+while [ -L "$_src" ]; do
+  _dir="$(cd "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  [[ "$_src" != /* ]] && _src="$_dir/$_src"
+done
+HERE="$(cd "$(dirname "$_src")" && pwd)"
+unset _src _dir
+if [ -n "${DRIFTWOOD_ROOT:-}" ] && [ -f "${DRIFTWOOD_ROOT}/bin/env.sh" ]; then
   # shellcheck source=/dev/null
   source "${DRIFTWOOD_ROOT}/bin/env.sh"
 elif [ -f "$HERE/env.sh" ]; then
   # shellcheck source=/dev/null
   source "$HERE/env.sh"
+elif [ -f "$HERE/bin/env.sh" ]; then
+  # shellcheck source=/dev/null
+  source "$HERE/bin/env.sh"
 fi
 
 export WINEPREFIX="$DRIFTWOOD_PREFIX" WINEARCH=win64 WINEDEBUG=-all

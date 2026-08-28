@@ -14,11 +14,13 @@ install -m 0755 "$PKG/scripts/env.sh" "$BIN/env.sh"
 install -m 0755 "$PKG/scripts/play.sh" "$BIN/play.sh"
 install -m 0755 "$PKG/scripts/play-steam.sh" "$BIN/play-steam.sh"
 install -m 0755 "$PKG/scripts/padconfig.sh" "$BIN/padconfig.sh"
+install -m 0755 "$PKG/scripts/pol.sh" "$BIN/pol.sh"
 
 # Convenience symlinks at root (match earlier Deck layout)
 ln -sfn bin/play.sh "$ROOT/play.sh"
 ln -sfn bin/play-steam.sh "$ROOT/play-steam.sh"
 ln -sfn bin/padconfig.sh "$ROOT/padconfig.sh"
+ln -sfn bin/pol.sh "$ROOT/pol.sh"
 
 if [ -d "$PKG/steam/art" ]; then
   cp -a "$PKG/steam/art/." "$ROOT/art/" 2>/dev/null || true
@@ -54,6 +56,7 @@ cat <<EOF
 Installed.
   Desktop:  $BIN/play.sh   (or DriftwoodXI icon)
   Steam:    $BIN/play-steam.sh
+  POL:      $BIN/pol.sh     (Check Files / File Repair)
   Pad tool: $BIN/padconfig.sh
 
 Prerequisites (you still need these):

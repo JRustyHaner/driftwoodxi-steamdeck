@@ -138,7 +138,7 @@ def patch_neptune_gamepad(appids: list[int]) -> None:
         text = '"controller_config"\n{\n}\n'
 
     def upsert(appid: str, text: str) -> str:
-        block = f'\t"{appid}"\n\t{{\n\t\t"template"\t\t"controller_neptune_gamepad_joystick.vdf"\n\t}}\n'
+        block = f'\t"{appid}"\n\t{{\n\t\t"autosave"\t\t"1"\n\t}}\n'
         pat = rf'\t"{appid}"\s*\n\s*\{{[^{{}}]*\}}\n'
         if re.search(pat, text):
             return re.sub(pat, block, text, count=1)
@@ -148,7 +148,30 @@ def patch_neptune_gamepad(appids: list[int]) -> None:
     for a in appids:
         text = upsert(str(a), text)
     cfgset.write_text(text)
-    print(f"neptune gamepad template -> {cfgset}")
+    print(f"neptune autosave config -> {cfgset}")
+
+
+def install_driftwoodxi_controller(template: Path) -> None:
+    cfg = (
+        Path.home()
+        / ".local/share/Steam/steamapps/common/Steam Controller Configs"
+    )
+    if not cfg.is_dir() or not template.is_file():
+        print(f"skip controller install: cfg={cfg.is_dir()} template={template.is_file()}")
+        return
+    user_dirs = [p for p in cfg.iterdir() if p.is_dir() and p.name.isdigit()]
+    if not user_dirs:
+        print("no controller config user dir; skip controller vdf")
+        return
+    game_dir = user_dirs[0] / "config" / "driftwoodxi"
+    game_dir.mkdir(parents=True, exist_ok=True)
+    dest = game_dir / "controller_neptune.vdf"
+    shutil.copy2(template, dest)
+    print(f"controller -> {dest}")
+    stale = game_dir / "controller_ps5.vdf"
+    if stale.exists():
+        stale.unlink()
+        print(f"removed stale {stale.name}")
 
 
 def main() -> None:
@@ -179,12 +202,14 @@ def main() -> None:
 
     upsert_shortcut(shortcuts, name, exe, str(root), icon, appid)
     install_art(grid, appid, art_dir)
+    ctrl = Path(__file__).resolve().parent / "controller_driftwoodxi_neptune.vdf"
+    install_driftwoodxi_controller(ctrl)
     patch_neptune_gamepad([appid])
 
     (root / "steam-appid.txt").write_text(f"{appid}\n")
     print("Done. Fully restart Steam (or return to Game Mode) to see DriftwoodXI.")
     print("Do NOT force Proton on this shortcut — play-steam.sh already uses GE-Proton.")
-    print("Controller: Gamepad template applied; confirm in game properties if needed.")
+    print("Controller: Neptune gamepad passthrough; L4 back paddle -> F9 (Pad Hub).")
 
 
 if __name__ == "__main__":
