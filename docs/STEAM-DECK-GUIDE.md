@@ -193,7 +193,7 @@ Open the game’s gear → Properties:
 | Setting | Value |
 |---------|--------|
 | Compatibility | **Do not** force a Proton version — the script already uses GE-Proton11-5 |
-| Controller | **Gamepad** (not keyboard/mouse) |
+| Controller | **DriftwoodXI Gamepad** (Neptune passthrough). **L4** back paddle → **F9** → Pad Hub (`/dwhub`). **Select** = Steam OSK. |
 
 ---
 
@@ -206,9 +206,10 @@ This package applies FFXI **Alternate Setup E + XInput** (console-style):
 
 If the pad does nothing:
 
-1. Confirm Controller = **Gamepad** for this shortcut.  
-2. Fully restart Steam after `./install.sh --steam`.  
-3. On Desktop, run `~/ffxi/padconfig.sh` → Enable Gamepad + XInput → **Alternate Setup E** → save → relaunch.
+1. Confirm Controller layout is **DriftwoodXI Gamepad** (or Gamepad passthrough) for this shortcut — not keyboard/mouse.
+2. **L4** (left rear paddle) should toggle Pad Hub if `dwhub` is loaded (`/bind F9 /dwhub` in `driftwood-default.txt`).
+3. Fully restart Steam after `./install.sh --steam`.  
+4. On Desktop, run `~/ffxi/padconfig.sh` → Enable Gamepad + XInput → **Alternate Setup E** → save → relaunch.
 
 ---
 
